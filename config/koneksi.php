@@ -5,7 +5,7 @@ declare(strict_types=1);
 $host = 'localhost';
 $dbname = 'db_puskesmas';
 $username = 'root';
-$password = '123456';
+$password = 'L1ya1810';
 
 try {
     $pdo = new PDO(

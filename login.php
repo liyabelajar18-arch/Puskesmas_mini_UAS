@@ -21,8 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Username dan password wajib diisi!';
     } else {
         try {
+
+            // Mengambil data pengguna dari tabel users
             $stmt = $pdo->prepare("
-                SELECT id_user, nama, username, password, role
+                SELECT id, nama_lengkap, username, password, role
                 FROM users
                 WHERE username = :username
                 LIMIT 1
@@ -34,20 +36,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $user = $stmt->fetch();
 
+            // Memeriksa username dan password
             if ($user && password_verify($password, $user['password'])) {
 
+                // Daftar hak akses
                 $roles = ['admin', 'dokter', 'petugas'];
 
-                if (!in_array($user['role'], $roles, true)) {
+                $role = strtolower(trim($user['role']));
+
+                // Memeriksa role pengguna
+                if (!in_array($role, $roles, true)) {
+
                     $error = 'Role pengguna tidak valid!';
+
                 } else {
+
+                    // Membuat session baru
                     session_regenerate_id(true);
 
-                    $_SESSION['user_id'] = $user['id_user'];
-                    $_SESSION['nama'] = $user['nama'];
+                    // Menyimpan data pengguna ke session
+                    $_SESSION['user_id'] = $user['id'];
+                    $_SESSION['nama'] = $user['nama_lengkap'];
                     $_SESSION['username'] = $user['username'];
-                    $_SESSION['role'] = $user['role'];
+                    $_SESSION['role'] = $role;
 
+                    // Masuk ke dashboard
                     header('Location: index.php');
                     exit;
                 }
@@ -57,7 +70,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
         } catch (PDOException $e) {
+
+            // Mencatat kesalahan untuk pemeriksaan
             error_log($e->getMessage());
+
             $error = 'Terjadi kesalahan database. Periksa tabel users.';
         }
     }
@@ -66,11 +82,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>Login Puskesmas Mini</title>
+
 <style>
+
 /* RESET */
 * {
     margin: 0;
@@ -87,6 +107,7 @@ body {
     align-items: center;
     padding: 25px;
 }
+
 /* WRAPPER */
 .wrapper {
     width: 100%;
@@ -374,6 +395,7 @@ body {
 
 /* LAYAR PENDEK */
 @media screen and (max-height: 650px) and (min-width: 701px) {
+
     body {
         align-items: flex-start;
     }
@@ -385,11 +407,14 @@ body {
     .login-box {
         min-height: 420px;
     }
+
 }
 
 </style>
 </head>
+
 <body>
+
 <div class="wrapper">
 
     <h1 class="title">Puskesmas Mini</h1>
@@ -426,14 +451,17 @@ body {
                 </p>
 
                 <?php if ($error !== ''): ?>
+
                     <div class="error">
                         <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
                     </div>
+
                 <?php endif; ?>
 
                 <form method="POST" action="">
 
                     <div class="input-group">
+
                         <label for="username">Username</label>
 
                         <input
@@ -444,9 +472,11 @@ body {
                             autocomplete="username"
                             required
                         >
+
                     </div>
 
                     <div class="input-group">
+
                         <label for="password">Password</label>
 
                         <input
@@ -457,6 +487,7 @@ body {
                             autocomplete="current-password"
                             required
                         >
+
                     </div>
 
                     <button type="submit" class="login-button">

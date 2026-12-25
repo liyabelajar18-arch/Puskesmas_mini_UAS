@@ -19,14 +19,18 @@ function cekRole(array $roleDiizinkan): void
 {
     cekLogin();
 
-    $role = $_SESSION['role'] ?? '';
+    $role = strtolower($_SESSION['role'] ?? '');
 
     if (!in_array($role, $roleDiizinkan, true)) {
         http_response_code(403);
+
         exit('
             <h2>Akses Ditolak!</h2>
             <p>Anda tidak memiliki hak akses ke halaman ini.</p>
-            <a href="/Puskesmas_mini_UAS/index.php">Kembali ke Dashboard</a>
+            <a href="/Puskesmas_mini_UAS/index.php">
+                Kembali ke Dashboard
+            </a>
         ');
     }
 }
+?>

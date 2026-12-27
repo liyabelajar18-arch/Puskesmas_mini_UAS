@@ -1,6 +1,6 @@
 <?php
 $activeMenu     = $activeMenu ?? 'dashboard';
-$baseUrl        = '/Puskesmas_mini_UAS'; // Sesuaikan dengan nama folder di Laragon
+$baseUrl        = '/Puskesmas_mini'; // Sesuaikan dengan nama folder di Laragon
 $pageTitle      = $pageTitle ?? 'Dashboard';
 $pageBreadcrumb = $pageBreadcrumb ?? 'Ringkasan Utama';
 $userName       = $userName ?? ($_SESSION['nama'] ?? $_SESSION['username'] ?? 'Admin');
@@ -12,31 +12,52 @@ $userRole       = $userRole ?? ucfirst($_SESSION['role'] ?? 'Admin');
         <span>Puskesmas Mini</span>
     </a>
 
-    <nav class="nav flex-column sidebar-nav">
-        <a class="nav-link <?= $activeMenu === 'dashboard' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/dashboard/index.php">
-            <i class="bi bi-house-door"></i> Dashboard
-        </a>
-        <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+    <?php $role = strtolower($_SESSION['role'] ?? ''); ?>
+
+<nav class="nav flex-column sidebar-nav">
+    <!-- Semua role bisa lihat Dashboard -->
+    <a class="nav-link <?= $activeMenu === 'dashboard' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/dashboard/index.php">
+        <i class="bi bi-house-door"></i> Dashboard
+    </a>
+
+    <!-- Menu khusus Admin -->
+    <?php if ($role === 'admin'): ?>
         <a class="nav-link <?= $activeMenu === 'pengguna' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/master/users.php">
             <i class="bi bi-people"></i> Kelola Pengguna
         </a>
-        <?php endif; ?>
         <a class="nav-link <?= $activeMenu === 'dokter' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/master/dokter.php">
             <i class="bi bi-person-badge"></i> Data Dokter
-        </a>
-        <a class="nav-link <?= $activeMenu === 'pasien' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/master/pasien.php">
-            <i class="bi bi-person-hearts"></i> Data Pasien
         </a>
         <a class="nav-link <?= $activeMenu === 'poli' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/master/poli.php">
             <i class="bi bi-hospital"></i> Data Poli
         </a>
+    <?php endif; ?>
+
+    <!-- Admin & Petugas -->
+    <?php if (in_array($role, ['admin', 'petugas'])): ?>
+        <a class="nav-link <?= $activeMenu === 'pasien' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/master/pasien.php">
+            <i class="bi bi-person-hearts"></i> Data Pasien
+        </a>
         <a class="nav-link <?= $activeMenu === 'pendaftaran' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/transaksi/pendaftaran.php">
             <i class="bi bi-clipboard2-plus"></i> Pendaftaran
         </a>
-        <a class="nav-link <?= $activeMenu === 'riwayat' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/master/riwayat.php">
-            <i class="bi bi-file-earmark-text"></i> Laporan
+    <?php endif; ?>
+
+    <!-- Khusus Dokter (bisa tambah 'admin' di dalam array kalau admin juga boleh buka) -->
+    <?php if (in_array($role, ['dokter'])): ?>
+        <a class="nav-link <?= $activeMenu === 'pemeriksaan' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/transaksi/pemeriksaan.php">
+            <i class="bi bi-heart-pulse"></i> Pemeriksaan
         </a>
-    </nav>
+        <a class="nav-link <?= $activeMenu === 'resep' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/transaksi/resep.php">
+            <i class="bi bi-capsule"></i> Resep
+        </a>
+    <?php endif; ?>
+
+    <!-- Semua role bisa lihat Riwayat / Laporan -->
+    <a class="nav-link <?= $activeMenu === 'riwayat' ? 'active' : '' ?>" href="<?= $baseUrl ?>/modules/master/riwayat.php">
+        <i class="bi bi-file-earmark-text"></i> Riwayat
+    </a>
+</nav>
 
     <div class="sidebar-footer">
         <a class="nav-link text-white d-flex align-items-center gap-2 px-2" href="<?= $baseUrl ?>/logout.php">

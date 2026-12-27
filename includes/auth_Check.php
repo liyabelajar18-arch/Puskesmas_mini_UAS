@@ -9,28 +9,20 @@ if (session_status() === PHP_SESSION_NONE) {
 function cekLogin(): void
 {
     if (!isset($_SESSION['user_id'])) {
-        header('Location: /Puskesmas_mini_UAS/login.php');
+        header('Location: /Puskesmas_mini/login.php');
         exit;
     }
 }
 
 // Memeriksa hak akses pengguna
-function cekRole(array $roleDiizinkan): void
-{
-    cekLogin();
+function cekRole(array $allowedRoles) {
+    cekLogin(); // Pastikan sudah login dulu
+    $userRole = strtolower($_SESSION['role'] ?? '');
 
-    $role = strtolower($_SESSION['role'] ?? '');
-
-    if (!in_array($role, $roleDiizinkan, true)) {
-        http_response_code(403);
-
-        exit('
-            <h2>Akses Ditolak!</h2>
-            <p>Anda tidak memiliki hak akses ke halaman ini.</p>
-            <a href="/Puskesmas_mini_UAS/index.php">
-                Kembali ke Dashboard
-            </a>
-        ');
+    if (!in_array($userRole, $allowedRoles, true)) {
+        // Jika tidak punya akses, kembalikan ke dashboard
+        header('Location: /Puskesmas_mini/modules/dashboard/index.php?error=akses_ditolak');
+        exit;
     }
 }
 ?>

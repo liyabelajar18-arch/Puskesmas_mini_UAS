@@ -28,9 +28,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $no_hp         = trim($_POST['no_hp'] ?? '');
         $alamat        = trim($_POST['alamat'] ?? '');
 
-        // TODO (Ival): Lengkapi validasi server-side (format No. RM, tanggal valid, No. HP, panjang karakter)
+        // Validasi server-side (format No. RM, tanggal valid, No. HP, panjang karakter)
+        $tglValid = true;
+        if ($tanggal_lahir !== '') {
+            $dt = DateTime::createFromFormat('Y-m-d', $tanggal_lahir);
+            $tglValid = $dt && $dt->format('Y-m-d') === $tanggal_lahir && $tanggal_lahir <= date('Y-m-d');
+        }
+
         if ($no_rm === '' || $nama_pasien === '' || !in_array($jenis_kelamin, ['L', 'P'], true)) {
             $alertError = 'No. RM, Nama Pasien, dan Jenis Kelamin wajib diisi.';
+        } elseif (!preg_match('/^[A-Za-z0-9\-_]{3,30}$/', $no_rm)) {
+            $alertError = 'Format No. RM tidak valid (3–30 karakter: huruf, angka, tanda - atau _).';
+        } elseif (mb_strlen($nama_pasien) < 3 || mb_strlen($nama_pasien) > 120) {
+            $alertError = 'Nama Pasien harus terdiri dari 3–120 karakter.';
+        } elseif (!$tglValid) {
+            $alertError = 'Tanggal Lahir tidak valid atau melebihi hari ini.';
+        } elseif ($no_hp !== '' && !preg_match('/^[0-9+\-\s]{8,25}$/', $no_hp)) {
+            $alertError = 'Format No. HP tidak valid (8–25 karakter angka).';
+        } elseif ($alamat !== '' && mb_strlen($alamat) > 500) {
+            $alertError = 'Alamat maksimal 500 karakter.';
         } else {
             // Ubah string kosong menjadi null untuk kolom nullable (terutama tipe date)
             $tglDb    = $tanggal_lahir !== '' ? $tanggal_lahir : null;
@@ -60,9 +76,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $no_hp         = trim($_POST['no_hp'] ?? '');
         $alamat        = trim($_POST['alamat'] ?? '');
 
-        // TODO (Ival): Lengkapi validasi server-side untuk form edit
+        // Validasi server-side untuk form edit
+        $tglValid = true;
+        if ($tanggal_lahir !== '') {
+            $dt = DateTime::createFromFormat('Y-m-d', $tanggal_lahir);
+            $tglValid = $dt && $dt->format('Y-m-d') === $tanggal_lahir && $tanggal_lahir <= date('Y-m-d');
+        }
+
         if ($id_pasien <= 0 || $no_rm === '' || $nama_pasien === '' || !in_array($jenis_kelamin, ['L', 'P'], true)) {
             $alertError = 'Data tidak lengkap untuk diperbarui.';
+        } elseif (!preg_match('/^[A-Za-z0-9\-_]{3,30}$/', $no_rm)) {
+            $alertError = 'Format No. RM tidak valid (3–30 karakter: huruf, angka, tanda - atau _).';
+        } elseif (mb_strlen($nama_pasien) < 3 || mb_strlen($nama_pasien) > 120) {
+            $alertError = 'Nama Pasien harus terdiri dari 3–120 karakter.';
+        } elseif (!$tglValid) {
+            $alertError = 'Tanggal Lahir tidak valid atau melebihi hari ini.';
+        } elseif ($no_hp !== '' && !preg_match('/^[0-9+\-\s]{8,25}$/', $no_hp)) {
+            $alertError = 'Format No. HP tidak valid (8–25 karakter angka).';
+        } elseif ($alamat !== '' && mb_strlen($alamat) > 500) {
+            $alertError = 'Alamat maksimal 500 karakter.';
         } else {
             $tglDb    = $tanggal_lahir !== '' ? $tanggal_lahir : null;
             $hpDb     = $no_hp !== '' ? $no_hp : null;
@@ -103,14 +135,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ==========================================
 // 2. READ DATA PASIEN
 // ==========================================
-// TODO (Ival): Tambahkan logika Search (WHERE ... LIKE ?) dan Pagination (LIMIT ... OFFSET ...) di sini
-$stmtList = $pdo->query("
+// Logika Search & Pagination
+$search  = trim($_GET['search'] ?? '');
+$perPage = 10;
+$page    = max(1, (int)($_GET['page'] ?? 1));
+
+$whereSql = '';
+$params   = [];
+if ($search !== '') {
+    $whereSql = "WHERE no_rm LIKE :kw OR nama_pasien LIKE :kw OR no_hp LIKE :kw OR alamat LIKE :kw";
+    $params[':kw'] = '%' . $search . '%';
+}
+
+// Hitung total data sesuai filter pencarian
+$stmtCount = $pdo->prepare("SELECT COUNT(*) FROM pasien $whereSql");
+$stmtCount->execute($params);
+$totalData  = (int)$stmtCount->fetchColumn();
+$totalPages = max(1, (int)ceil($totalData / $perPage));
+if ($page > $totalPages) {
+    $page = $totalPages;
+}
+$offset = ($page - 1) * $perPage;
+
+// Ambil data sesuai halaman & pencarian
+$stmtList = $pdo->prepare("
     SELECT id_pasien, no_rm, nama_pasien, jenis_kelamin, tanggal_lahir, alamat, no_hp, foto_kartu, created_at
     FROM pasien
+    $whereSql
     ORDER BY id_pasien DESC
+    LIMIT :limit OFFSET :offset
 ");
+foreach ($params as $key => $val) {
+    $stmtList->bindValue($key, $val, PDO::PARAM_STR);
+}
+$stmtList->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmtList->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmtList->execute();
 $pasienList = $stmtList->fetchAll(PDO::FETCH_ASSOC);
-$totalData  = count($pasienList);
 
 require_once '../../includes/header.php';
 require_once '../../includes/sidebar.php';
@@ -133,11 +194,28 @@ require_once '../../includes/sidebar.php';
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
         <div>
             <h5 class="fw-bold mb-1">Daftar Pasien</h5>
-            <p class="text-muted small mb-0">Total: <?= $totalData ?> pasien terdaftar</p>
+            <p class="text-muted small mb-0">
+                Total: <?= $totalData ?> pasien terdaftar<?= $search !== '' ? ' (hasil pencarian)' : '' ?>
+            </p>
         </div>
 
         <div class="d-flex gap-2 flex-wrap">
-            <!-- TODO (Ival): Letakkan form Search di sebelah tombol Tambah Pasien ini -->
+            <!-- Form Search -->
+            <form method="GET" class="d-flex gap-1">
+                <input type="text" name="search" class="form-control form-control-sm"
+                       style="min-width: 220px;"
+                       placeholder="Cari No. RM, nama, HP, alamat..."
+                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                <button type="submit" class="btn btn-sm btn-outline-primary" title="Cari">
+                    <i class="bi bi-search"></i>
+                </button>
+                <?php if ($search !== ''): ?>
+                    <a href="pasien.php" class="btn btn-sm btn-outline-secondary" title="Reset pencarian">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                <?php endif; ?>
+            </form>
+
             <button type="button" class="btn btn-sm text-white fw-semibold px-3"
                     style="background: linear-gradient(90deg, #57C9FC, #38B2F6);"
                     data-bs-toggle="modal" data-bs-target="#modalTambah">
@@ -164,7 +242,9 @@ require_once '../../includes/sidebar.php';
             <tbody class="small">
                 <?php if (empty($pasienList)): ?>
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4">Belum ada data pasien.</td>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            <?= $search !== '' ? 'Data pasien tidak ditemukan.' : 'Belum ada data pasien.' ?>
+                        </td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($pasienList as $i => $row): ?>
@@ -174,7 +254,7 @@ require_once '../../includes/sidebar.php';
                         $tglShow = $tglTs !== false ? date('d/m/Y', $tglTs) : '-';
                         ?>
                         <tr>
-                            <td><?= $i + 1 ?></td>
+                            <td><?= $offset + $i + 1 ?></td>
                             <td class="fw-semibold text-primary"><?= htmlspecialchars($row['no_rm'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="fw-medium"><?= htmlspecialchars($row['nama_pasien'], ENT_QUOTES, 'UTF-8') ?></td>
                             <td>
@@ -216,14 +296,35 @@ require_once '../../includes/sidebar.php';
         </table>
     </div>
 
-    <!-- TODO (Ival): Letakkan navigasi Pagination di sini -->
+    <!-- Navigasi Pagination -->
+    <?php if ($totalPages > 1): ?>
+        <?php $searchQuery = $search !== '' ? '&search=' . urlencode($search) : ''; ?>
+        <nav aria-label="Navigasi halaman pasien" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-2 border-top">
+            <span class="small text-muted">
+                Halaman <?= $page ?> dari <?= $totalPages ?>
+            </span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item <?= $page <= 1 ? 'disabled' : '' ?>">
+                    <a class="page-link" href="?page=<?= $page - 1 ?><?= $searchQuery ?>">Sebelumnya</a>
+                </li>
+                <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+                    <li class="page-item <?= $p === $page ? 'active' : '' ?>">
+                        <a class="page-link" href="?page=<?= $p ?><?= $searchQuery ?>"><?= $p ?></a>
+                    </li>
+                <?php endfor; ?>
+                <li class="page-item <?= $page >= $totalPages ? 'disabled' : '' ?>">
+                    <a class="page-link" href="?page=<?= $page + 1 ?><?= $searchQuery ?>">Berikutnya</a>
+                </li>
+            </ul>
+        </nav>
+    <?php endif; ?>
 </div>
 
 <!-- MODAL TAMBAH PASIEN -->
 <div class="modal fade" id="modalTambah" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <!-- TODO (Daus): Tambahkan enctype="multipart/form-data" saat fitur upload foto_kartu dipasang -->
-        <form method="POST" class="modal-content border-0 shadow">
+        <form method="POST" class="modal-content border-0 shadow form-pasien">
             <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
             <input type="hidden" name="action" value="tambah">
             <div class="modal-header border-bottom-0 pb-0">
@@ -231,14 +332,17 @@ require_once '../../includes/sidebar.php';
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body small">
-                <!-- TODO (Ival): Tambahkan atribut/JS validasi client-side sesuai standar -->
                 <div class="mb-3">
                     <label class="form-label fw-medium">No. Rekam Medis <span class="text-danger">*</span></label>
-                    <input type="text" name="no_rm" class="form-control form-control-sm" maxlength="30" placeholder="Contoh: RM-001" required>
+                    <input type="text" name="no_rm" class="form-control form-control-sm"
+                           minlength="3" maxlength="30" pattern="[A-Za-z0-9\-_]{3,30}"
+                           title="3–30 karakter (huruf, angka, tanda - atau _)"
+                           placeholder="Contoh: RM-001" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Nama Lengkap <span class="text-danger">*</span></label>
-                    <input type="text" name="nama_pasien" class="form-control form-control-sm" maxlength="120" required>
+                    <input type="text" name="nama_pasien" class="form-control form-control-sm"
+                           minlength="3" maxlength="120" required>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
@@ -250,16 +354,19 @@ require_once '../../includes/sidebar.php';
                     </div>
                     <div class="col-6">
                         <label class="form-label fw-medium">Tanggal Lahir</label>
-                        <input type="date" name="tanggal_lahir" class="form-control form-control-sm">
+                        <input type="date" name="tanggal_lahir" class="form-control form-control-sm" max="<?= date('Y-m-d') ?>">
                     </div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">No. HP</label>
-                    <input type="text" name="no_hp" class="form-control form-control-sm" maxlength="25" placeholder="08xxxxxxxx">
+                    <input type="text" name="no_hp" class="form-control form-control-sm"
+                           minlength="8" maxlength="25" pattern="[0-9+\-\s]{8,25}"
+                           title="Nomor HP 8–25 karakter (angka, +, -, spasi)"
+                           placeholder="08xxxxxxxx">
                 </div>
                 <div class="mb-2">
                     <label class="form-label fw-medium">Alamat</label>
-                    <textarea name="alamat" class="form-control form-control-sm" rows="2"></textarea>
+                    <textarea name="alamat" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
                 </div>
                 <!-- TODO (Daus): Tambahkan input type="file" name="foto_kartu" di sini -->
             </div>
@@ -275,7 +382,7 @@ require_once '../../includes/sidebar.php';
 <div class="modal fade" id="modalEdit" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <!-- TODO (Daus): Tambahkan enctype="multipart/form-data" saat fitur upload foto_kartu dipasang -->
-        <form method="POST" class="modal-content border-0 shadow">
+        <form method="POST" class="modal-content border-0 shadow form-pasien">
             <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
             <input type="hidden" name="action" value="edit">
             <input type="hidden" name="id_pasien" id="edit-id">
@@ -286,11 +393,14 @@ require_once '../../includes/sidebar.php';
             <div class="modal-body small">
                 <div class="mb-3">
                     <label class="form-label fw-medium">No. Rekam Medis <span class="text-danger">*</span></label>
-                    <input type="text" name="no_rm" id="edit-rm" class="form-control form-control-sm" maxlength="30" required>
+                    <input type="text" name="no_rm" id="edit-rm" class="form-control form-control-sm"
+                           minlength="3" maxlength="30" pattern="[A-Za-z0-9\-_]{3,30}"
+                           title="3–30 karakter (huruf, angka, tanda - atau _)" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Nama Lengkap <span class="text-danger">*</span></label>
-                    <input type="text" name="nama_pasien" id="edit-nama" class="form-control form-control-sm" maxlength="120" required>
+                    <input type="text" name="nama_pasien" id="edit-nama" class="form-control form-control-sm"
+                           minlength="3" maxlength="120" required>
                 </div>
                 <div class="row g-2 mb-3">
                     <div class="col-6">
@@ -302,16 +412,18 @@ require_once '../../includes/sidebar.php';
                     </div>
                     <div class="col-6">
                         <label class="form-label fw-medium">Tanggal Lahir</label>
-                        <input type="date" name="tanggal_lahir" id="edit-tgl" class="form-control form-control-sm">
+                        <input type="date" name="tanggal_lahir" id="edit-tgl" class="form-control form-control-sm" max="<?= date('Y-m-d') ?>">
                     </div>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">No. HP</label>
-                    <input type="text" name="no_hp" id="edit-hp" class="form-control form-control-sm" maxlength="25">
+                    <input type="text" name="no_hp" id="edit-hp" class="form-control form-control-sm"
+                           minlength="8" maxlength="25" pattern="[0-9+\-\s]{8,25}"
+                           title="Nomor HP 8–25 karakter (angka, +, -, spasi)">
                 </div>
                 <div class="mb-2">
                     <label class="form-label fw-medium">Alamat</label>
-                    <textarea name="alamat" id="edit-alamat" class="form-control form-control-sm" rows="2"></textarea>
+                    <textarea name="alamat" id="edit-alamat" class="form-control form-control-sm" rows="2" maxlength="500"></textarea>
                 </div>
                 <!-- TODO (Daus): Tambahkan input file ganti foto_kartu + hidden foto_lama di sini -->
             </div>
@@ -333,6 +445,13 @@ document.querySelectorAll('.btn-edit').forEach(btn => {
         document.getElementById('edit-tgl').value    = btn.dataset.tgl;
         document.getElementById('edit-hp').value     = btn.dataset.hp;
         document.getElementById('edit-alamat').value = btn.dataset.alamat;
+    });
+});
+
+// Validasi client-side sederhana pada input No. HP
+document.querySelectorAll('.form-pasien input[name="no_hp"]').forEach(input => {
+    input.addEventListener('input', () => {
+        input.value = input.value.replace(/[^0-9+\-\s]/g, '');
     });
 });
 </script>

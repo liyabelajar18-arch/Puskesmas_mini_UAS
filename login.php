@@ -6,7 +6,7 @@ require_once __DIR__ . '/config/koneksi.php';
 
 // Jika sudah login, masuk ke dashboard
 if (isset($_SESSION['user_id'])) {
-    header('Location: index.php');
+    header('Location: modules/dashboard/index.php');
     exit;
 }
 

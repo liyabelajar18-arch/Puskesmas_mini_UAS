@@ -1,13 +1,15 @@
 <?php
 require_once '../../config/koneksi.php';
 require_once '../../includes/auth_Check.php';
+cekLogin();
 
 $pageTitle = 'Dashboard';
 $pageBreadcrumb = 'Ringkasan Utama';
 $activeMenu = 'dashboard';
 
-$userName = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'Admin';
-$userRole = ucfirst($_SESSION['role'] ?? 'Admin');
+$userName = $_SESSION['nama'] ?? $_SESSION['username'] ?? 'User';
+$role     = strtolower($_SESSION['role'] ?? '');
+$userRole = ucfirst($role);
 
 // Ambil statistik (sesuaikan nama variabel PDO di config/koneksi.php: $pdo atau $conn)
 $totalUsers  = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
@@ -143,19 +145,49 @@ require_once '../../includes/sidebar.php';
             <h6 class="fw-bold mb-1">Menu Cepat <?= htmlspecialchars($userRole) ?></h6>
             <p class="text-muted small mb-3">Quick Actions</p>
             <div class="d-flex flex-column gap-2">
-                <a href="<?= $baseUrl ?>/modules/master/pasien.php" class="quick-action-btn">
-                    <i class="bi bi-person-plus fs-5 text-primary"></i>
-                    <span>Kelola Data Pasien</span>
-                </a>
-                <a href="<?= $baseUrl ?>/modules/master/dokter.php" class="quick-action-btn">
-                    <i class="bi bi-person-badge fs-5 text-primary"></i>
-                    <span>Input Data Dokter</span>
-                </a>
-                <a href="<?= $baseUrl ?>/modules/master/riwayat.php" class="quick-action-btn">
-                    <i class="bi bi-file-earmark-text fs-5 text-primary"></i>
-                    <span>Lihat Laporan Kunjungan</span>
-                </a>
-            </div>
+    <?php if ($role === 'admin'): ?>
+        <a href="<?= $baseUrl ?>/modules/master/pasien.php" class="quick-action-btn">
+            <i class="bi bi-person-plus fs-5 text-primary"></i>
+            <span>Kelola Data Pasien</span>
+        </a>
+        <a href="<?= $baseUrl ?>/modules/master/dokter.php" class="quick-action-btn">
+            <i class="bi bi-person-badge fs-5 text-primary"></i>
+            <span>Input Data Dokter</span>
+        </a>
+        <a href="<?= $baseUrl ?>/modules/master/poli.php" class="quick-action-btn">
+            <i class="bi bi-hospital fs-5 text-primary"></i>
+            <span>Kelola Data Poli</span>
+        </a>
+        <a href="<?= $baseUrl ?>/modules/master/riwayat.php" class="quick-action-btn">
+            <i class="bi bi-file-earmark-text fs-5 text-primary"></i>
+            <span>Lihat Laporan Kunjungan</span>
+        </a>
+
+    <?php elseif ($role === 'dokter'): ?>
+        <a href="<?= $baseUrl ?>/modules/transaksi/pemeriksaan.php" class="quick-action-btn">
+            <i class="bi bi-heart-pulse fs-5 text-primary"></i>
+            <span>Mulai Pemeriksaan</span>
+        </a>
+        <a href="<?= $baseUrl ?>/modules/transaksi/resep.php" class="quick-action-btn">
+            <i class="bi bi-capsule fs-5 text-primary"></i>
+            <span>Buat Resep Obat</span>
+        </a>
+        <a href="<?= $baseUrl ?>/modules/master/riwayat.php" class="quick-action-btn">
+            <i class="bi bi-clock-history fs-5 text-primary"></i>
+            <span>Riwayat Pemeriksaan</span>
+        </a>
+
+    <?php elseif ($role === 'petugas'): ?>
+        <a href="<?= $baseUrl ?>/modules/transaksi/pendaftaran.php" class="quick-action-btn">
+            <i class="bi bi-clipboard-plus fs-5 text-primary"></i>
+            <span>Pendaftaran & Antrean</span>
+        </a>
+        <a href="<?= $baseUrl ?>/modules/master/pasien.php" class="quick-action-btn">
+            <i class="bi bi-person-plus fs-5 text-primary"></i>
+            <span>Data Pasien</span>
+        </a>
+    <?php endif; ?>
+</div>
         </div>
     </div>
 </div>

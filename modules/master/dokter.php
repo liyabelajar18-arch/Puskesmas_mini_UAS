@@ -1,8 +1,7 @@
 <?php
 require_once '../../config/koneksi.php';
 require_once '../../includes/auth_Check.php';
-// TODO (Daus): Aktifkan require CSRF setelah includes/csrf.php selesai
-// require_once '../../includes/csrf.php';
+require_once '../../includes/csrf.php';
 
 $pageTitle      = 'Data Dokter';
 $pageBreadcrumb = 'Manajemen Dokter';
@@ -15,8 +14,7 @@ $alertError   = '';
 // 1. PROSES CRUD (TAMBAH, EDIT, HAPUS)
 // ==========================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // TODO (Daus): Aktifkan verifikasi CSRF di sini
-    // verify_csrf_token();
+    verify_csrf_token();
 
     $action = $_POST['action'] ?? '';
 
@@ -193,9 +191,9 @@ require_once '../../includes/sidebar.php';
             <!-- Form Search -->
             <form method="GET" class="d-flex gap-1">
                 <input type="text" name="search" class="form-control form-control-sm"
-                       style="min-width: 220px;"
-                       placeholder="Cari NIP, nama, poli, spesialisasi..."
-                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                    style="min-width: 220px;"
+                    placeholder="Cari NIP, nama, poli, spesialisasi..."
+                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="btn btn-sm btn-outline-primary" title="Cari">
                     <i class="bi bi-search"></i>
                 </button>
@@ -207,8 +205,8 @@ require_once '../../includes/sidebar.php';
             </form>
 
             <button type="button" class="btn btn-sm text-white fw-semibold px-3"
-                    style="background: linear-gradient(90deg, #57C9FC, #38B2F6);"
-                    data-bs-toggle="modal" data-bs-target="#modalTambah">
+                style="background: linear-gradient(90deg, #57C9FC, #38B2F6);"
+                data-bs-toggle="modal" data-bs-target="#modalTambah">
                 <i class="bi bi-plus-lg me-1"></i> Tambah Dokter
             </button>
         </div>
@@ -247,17 +245,17 @@ require_once '../../includes/sidebar.php';
                             <td class="text-muted"><?= htmlspecialchars($row['spesialisasi'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="text-end text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-primary me-1 btn-edit"
-                                        data-bs-toggle="modal" data-bs-target="#modalEdit"
-                                        data-id="<?= (int)$row['id_dokter'] ?>"
-                                        data-poli="<?= (int)$row['id_poli'] ?>"
-                                        data-nip="<?= htmlspecialchars($row['nip'], ENT_QUOTES, 'UTF-8') ?>"
-                                        data-nama="<?= htmlspecialchars($row['nama_dokter'], ENT_QUOTES, 'UTF-8') ?>"
-                                        data-spesialisasi="<?= htmlspecialchars($row['spesialisasi'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    data-bs-toggle="modal" data-bs-target="#modalEdit"
+                                    data-id="<?= (int)$row['id_dokter'] ?>"
+                                    data-poli="<?= (int)$row['id_poli'] ?>"
+                                    data-nip="<?= htmlspecialchars($row['nip'], ENT_QUOTES, 'UTF-8') ?>"
+                                    data-nama="<?= htmlspecialchars($row['nama_dokter'], ENT_QUOTES, 'UTF-8') ?>"
+                                    data-spesialisasi="<?= htmlspecialchars($row['spesialisasi'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
 
                                 <form method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data dokter ini?');">
-                                    <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="hapus">
                                     <input type="hidden" name="id_dokter" value="<?= (int)$row['id_dokter'] ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -300,7 +298,7 @@ require_once '../../includes/sidebar.php';
 <div class="modal fade" id="modalTambah" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" class="modal-content border-0 shadow form-dokter">
-            <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="tambah">
             <div class="modal-header border-bottom-0 pb-0">
                 <h6 class="modal-title fw-bold">Tambah Dokter Baru</h6>
@@ -310,15 +308,15 @@ require_once '../../includes/sidebar.php';
                 <div class="mb-3">
                     <label class="form-label fw-medium">NIP <span class="text-danger">*</span></label>
                     <input type="text" name="nip" class="form-control form-control-sm"
-                           minlength="8" maxlength="30" pattern="[0-9]{8,30}"
-                           title="NIP harus berupa angka 8 hingga 30 digit"
-                           placeholder="Contoh: 198501012010011001" required>
+                        minlength="8" maxlength="30" pattern="[0-9]{8,30}"
+                        title="NIP harus berupa angka 8 hingga 30 digit"
+                        placeholder="Contoh: 198501012010011001" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Nama Dokter <span class="text-danger">*</span></label>
                     <input type="text" name="nama_dokter" class="form-control form-control-sm"
-                           minlength="3" maxlength="120"
-                           placeholder="Contoh: dr. Budi Santoso" required>
+                        minlength="3" maxlength="120"
+                        placeholder="Contoh: dr. Budi Santoso" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Poli Tugas <span class="text-danger">*</span></label>
@@ -332,7 +330,7 @@ require_once '../../includes/sidebar.php';
                 <div class="mb-2">
                     <label class="form-label fw-medium">Spesialisasi</label>
                     <input type="text" name="spesialisasi" class="form-control form-control-sm"
-                           maxlength="100" placeholder="Contoh: Dokter Umum">
+                        maxlength="100" placeholder="Contoh: Dokter Umum">
                 </div>
             </div>
             <div class="modal-footer border-top-0 pt-0">
@@ -347,7 +345,7 @@ require_once '../../includes/sidebar.php';
 <div class="modal fade" id="modalEdit" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" class="modal-content border-0 shadow form-dokter">
-            <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="edit">
             <input type="hidden" name="id_dokter" id="edit-id">
             <div class="modal-header border-bottom-0 pb-0">
@@ -358,13 +356,13 @@ require_once '../../includes/sidebar.php';
                 <div class="mb-3">
                     <label class="form-label fw-medium">NIP <span class="text-danger">*</span></label>
                     <input type="text" name="nip" id="edit-nip" class="form-control form-control-sm"
-                           minlength="8" maxlength="30" pattern="[0-9]{8,30}"
-                           title="NIP harus berupa angka 8 hingga 30 digit" required>
+                        minlength="8" maxlength="30" pattern="[0-9]{8,30}"
+                        title="NIP harus berupa angka 8 hingga 30 digit" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Nama Dokter <span class="text-danger">*</span></label>
                     <input type="text" name="nama_dokter" id="edit-nama" class="form-control form-control-sm"
-                           minlength="3" maxlength="120" required>
+                        minlength="3" maxlength="120" required>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-medium">Poli Tugas <span class="text-danger">*</span></label>
@@ -389,22 +387,22 @@ require_once '../../includes/sidebar.php';
 </div>
 
 <script>
-document.querySelectorAll('.btn-edit').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.getElementById('edit-id').value           = btn.dataset.id;
-        document.getElementById('edit-poli').value         = btn.dataset.poli;
-        document.getElementById('edit-nip').value          = btn.dataset.nip;
-        document.getElementById('edit-nama').value         = btn.dataset.nama;
-        document.getElementById('edit-spesialisasi').value = btn.dataset.spesialisasi;
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('edit-id').value = btn.dataset.id;
+            document.getElementById('edit-poli').value = btn.dataset.poli;
+            document.getElementById('edit-nip').value = btn.dataset.nip;
+            document.getElementById('edit-nama').value = btn.dataset.nama;
+            document.getElementById('edit-spesialisasi').value = btn.dataset.spesialisasi;
+        });
     });
-});
 
-// Validasi client-side sederhana (hanya izinkan angka di input NIP)
-document.querySelectorAll('.form-dokter input[name="nip"]').forEach(input => {
-    input.addEventListener('input', () => {
-        input.value = input.value.replace(/\D/g, '');
+    // Validasi client-side sederhana (hanya izinkan angka di input NIP)
+    document.querySelectorAll('.form-dokter input[name="nip"]').forEach(input => {
+        input.addEventListener('input', () => {
+            input.value = input.value.replace(/\D/g, '');
+        });
     });
-});
 </script>
 
 <?php require_once '../../includes/footer.php'; ?>

@@ -2,8 +2,7 @@
 require_once '../../config/koneksi.php';
 require_once '../../includes/auth_Check.php';
 cekLogin();
-// TODO (Daus): Aktifkan require CSRF setelah includes/csrf.php selesai
-// require_once '../../includes/csrf.php';
+require_once '../../includes/csrf.php';
 
 $pageTitle      = 'Riwayat Kunjungan';
 $pageBreadcrumb = 'Laporan & Riwayat Kunjungan';
@@ -118,13 +117,13 @@ require_once '../../includes/sidebar.php';
             <!-- Form Search & Filter -->
             <form method="GET" class="d-flex gap-2 flex-wrap align-items-center">
                 <input type="text" name="search" class="form-control form-control-sm"
-                       style="min-width: 200px;"
-                       placeholder="Cari antrean, RM, pasien, dokter..."
-                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                    style="min-width: 200px;"
+                    placeholder="Cari antrean, RM, pasien, dokter..."
+                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
 
                 <input type="date" name="tanggal" class="form-control form-control-sm"
-                       style="width: auto;"
-                       value="<?= htmlspecialchars($filterTgl, ENT_QUOTES, 'UTF-8') ?>">
+                    style="width: auto;"
+                    value="<?= htmlspecialchars($filterTgl, ENT_QUOTES, 'UTF-8') ?>">
 
                 <select name="status" class="form-select form-select-sm" style="width: auto;">
                     <option value="">Semua Status</option>

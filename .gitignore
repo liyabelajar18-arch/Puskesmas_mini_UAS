@@ -1,0 +1,7 @@
+# Abaikan semua file upload pengguna, tapi tetap simpan proteksi .htaccess
+uploads/*
+!uploads/.htaccess
+
+# Abaikan file sistem bawaan OS
+Thumbs.db
+.DS_Store

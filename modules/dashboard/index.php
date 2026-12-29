@@ -2,6 +2,7 @@
 require_once '../../config/koneksi.php';
 require_once '../../includes/auth_Check.php';
 cekLogin();
+$baseUrl = getBaseUrl();
 
 $pageTitle = 'Dashboard';
 $pageBreadcrumb = 'Ringkasan Utama';

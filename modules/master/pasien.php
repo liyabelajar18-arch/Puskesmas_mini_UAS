@@ -3,6 +3,8 @@ require_once '../../config/koneksi.php';
 require_once '../../includes/auth_Check.php';
 require_once '../../includes/csrf.php';
 
+cekRole(['admin', 'petugas']);
+
 $pageTitle      = 'Data Pasien';
 $pageBreadcrumb = 'Manajemen Pasien';
 $activeMenu     = 'pasien';
@@ -17,25 +19,36 @@ $uploadDirUrl = '../../uploads/';
 // Upload foto kartu pasien (cek error, ukuran, MIME finfo, ekstensi, nama acak)
 function upload_foto_kartu(array $file, string $uploadDirFs): array
 {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+    $errorCode = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+    if ($errorCode === UPLOAD_ERR_NO_FILE) {
         return ['ok' => true, 'filename' => null, 'error' => ''];
     }
 
-    if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-        return ['ok' => false, 'filename' => null, 'error' => 'Gagal mengunggah file foto kartu (kode error: ' . (int)$file['error'] . ').'];
+    if ($errorCode !== UPLOAD_ERR_OK) {
+        $errorMessages = [
+            UPLOAD_ERR_INI_SIZE  => 'Ukuran foto kartu melebihi batas maksimal server.',
+            UPLOAD_ERR_FORM_SIZE => 'Ukuran foto kartu melebihi batas maksimal form.',
+            UPLOAD_ERR_PARTIAL   => 'Proses unggah foto terputus, silakan coba lagi.',
+        ];
+        return ['ok' => false, 'filename' => null, 'error' => $errorMessages[$errorCode] ?? 'Gagal mengunggah file foto kartu.'];
+    }
+
+    $fileSize = (int)($file['size'] ?? 0);
+    if ($fileSize <= 0) {
+        return ['ok' => false, 'filename' => null, 'error' => 'File foto kartu kosong atau tidak valid.'];
     }
 
     $maxBytes = 2 * 1024 * 1024; // 2 MB
-    if (($file['size'] ?? 0) > $maxBytes) {
+    if ($fileSize > $maxBytes) {
         return ['ok' => false, 'filename' => null, 'error' => 'Ukuran foto kartu maksimal 2 MB.'];
     }
 
     $tmpPath = $file['tmp_name'] ?? '';
-    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+    if (!is_string($tmpPath) || $tmpPath === '' || !is_uploaded_file($tmpPath)) {
         return ['ok' => false, 'filename' => null, 'error' => 'File unggahan tidak valid.'];
     }
 
-    // Validasi MIME asli dari isi file menggunakan finfo
+    // Validasi MIME asli dan dimensi gambar
     $finfo    = new finfo(FILEINFO_MIME_TYPE);
     $mimeType = $finfo->file($tmpPath);
     $allowed  = [
@@ -44,12 +57,12 @@ function upload_foto_kartu(array $file, string $uploadDirFs): array
         'image/webp' => 'webp',
     ];
 
-    if (!isset($allowed[$mimeType])) {
-        return ['ok' => false, 'filename' => null, 'error' => 'Format foto kartu harus JPG, PNG, atau WEBP.'];
+    if (!is_string($mimeType) || !isset($allowed[$mimeType]) || @getimagesize($tmpPath) === false) {
+        return ['ok' => false, 'filename' => null, 'error' => 'Format foto kartu harus gambar JPG, PNG, atau WEBP yang valid.'];
     }
 
-    if (!is_dir($uploadDirFs)) {
-        mkdir($uploadDirFs, 0755, true);
+    if (!is_dir($uploadDirFs) && !mkdir($uploadDirFs, 0755, true) && !is_dir($uploadDirFs)) {
+        return ['ok' => false, 'filename' => null, 'error' => 'Folder penyimpanan foto tidak tersedia.'];
     }
 
     $ext      = $allowed[$mimeType];
@@ -175,44 +188,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hpDb     = $no_hp !== '' ? $no_hp : null;
             $alamatDb = $alamat !== '' ? $alamat : null;
 
-            // Ambil nama foto lama langsung dari database agar lebih aman
+            // Ambil nama foto lama langsung dari database & pastikan pasien benar-benar ada
             $stmtOld = $pdo->prepare("SELECT foto_kartu FROM pasien WHERE id_pasien = ?");
             $stmtOld->execute([$id_pasien]);
-            $fotoLama = $stmtOld->fetchColumn();
-            $fotoLama = is_string($fotoLama) && $fotoLama !== '' ? $fotoLama : null;
+            $dataLama = $stmtOld->fetch(PDO::FETCH_ASSOC);
 
-            $upload = isset($_FILES['foto_kartu'])
-                ? upload_foto_kartu($_FILES['foto_kartu'], $uploadDirFs)
-                : ['ok' => true, 'filename' => null, 'error' => ''];
-
-            if (!$upload['ok']) {
-                $alertError = $upload['error'];
+            if ($dataLama === false) {
+                $alertError = 'Data pasien tidak ditemukan.';
             } else {
-                $fotoBaru   = $upload['filename'];
-                $fotoSimpan = $fotoBaru !== null ? $fotoBaru : $fotoLama;
+                $fotoLama = is_string($dataLama['foto_kartu']) && $dataLama['foto_kartu'] !== ''
+                    ? $dataLama['foto_kartu']
+                    : null;
 
-                try {
-                    $stmt = $pdo->prepare("
-                        UPDATE pasien
-                        SET no_rm = ?, nama_pasien = ?, jenis_kelamin = ?, tanggal_lahir = ?, alamat = ?, no_hp = ?, foto_kartu = ?
-                        WHERE id_pasien = ?
-                    ");
-                    $stmt->execute([$no_rm, $nama_pasien, $jenis_kelamin, $tglDb, $alamatDb, $hpDb, $fotoSimpan, $id_pasien]);
+                $upload = isset($_FILES['foto_kartu'])
+                    ? upload_foto_kartu($_FILES['foto_kartu'], $uploadDirFs)
+                    : ['ok' => true, 'filename' => null, 'error' => ''];
 
-                    // Hapus foto lama hanya jika foto baru berhasil diupload dan UPDATE sukses
-                    if ($fotoBaru !== null && $fotoLama !== null && $fotoLama !== $fotoBaru) {
-                        hapus_file_foto($fotoLama, $uploadDirFs);
+                if (!$upload['ok']) {
+                    $alertError = $upload['error'];
+                } else {
+                    $fotoBaru   = $upload['filename'];
+                    $fotoSimpan = $fotoBaru !== null ? $fotoBaru : $fotoLama;
+
+                    try {
+                        $stmt = $pdo->prepare("
+                            UPDATE pasien
+                            SET no_rm = ?, nama_pasien = ?, jenis_kelamin = ?, tanggal_lahir = ?, alamat = ?, no_hp = ?, foto_kartu = ?
+                            WHERE id_pasien = ?
+                        ");
+                        $stmt->execute([$no_rm, $nama_pasien, $jenis_kelamin, $tglDb, $alamatDb, $hpDb, $fotoSimpan, $id_pasien]);
+
+                        // Hapus foto lama hanya jika foto baru berhasil diupload dan UPDATE sukses
+                        if ($fotoBaru !== null && $fotoLama !== null && $fotoLama !== $fotoBaru) {
+                            hapus_file_foto($fotoLama, $uploadDirFs);
+                        }
+
+                        $alertSuccess = 'Data pasien berhasil diperbarui!';
+                    } catch (PDOException $e) {
+                        // Bersihkan file baru jika UPDATE gagal
+                        if ($fotoBaru !== null) {
+                            hapus_file_foto($fotoBaru, $uploadDirFs);
+                        }
+                        $alertError = (($e->errorInfo[1] ?? null) === 1062)
+                            ? 'No. RM sudah digunakan pasien lain.'
+                            : 'Gagal memperbarui data pasien.';
                     }
-
-                    $alertSuccess = 'Data pasien berhasil diperbarui!';
-                } catch (PDOException $e) {
-                    // Bersihkan file baru jika UPDATE gagal
-                    if ($fotoBaru !== null) {
-                        hapus_file_foto($fotoBaru, $uploadDirFs);
-                    }
-                    $alertError = (($e->errorInfo[1] ?? null) === 1062)
-                        ? 'No. RM sudah digunakan pasien lain.'
-                        : 'Gagal memperbarui data pasien.';
                 }
             }
         }
@@ -222,18 +242,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             try {
                 // Ambil nama file foto dulu sebelum baris dihapus
                 $stmtFoto = $pdo->prepare("SELECT foto_kartu FROM pasien WHERE id_pasien = ?");
+               $stmtFoto = $pdo->prepare("SELECT foto_kartu FROM pasien WHERE id_pasien = ?");
                 $stmtFoto->execute([$id_pasien]);
-                $fotoHapus = $stmtFoto->fetchColumn();
+                $dataHapus = $stmtFoto->fetch(PDO::FETCH_ASSOC);
 
-                $stmt = $pdo->prepare("DELETE FROM pasien WHERE id_pasien = ?");
-                $stmt->execute([$id_pasien]);
+                if ($dataHapus === false) {
+                    $alertError = 'Data pasien tidak ditemukan.';
+                } else {
+                    $stmt = $pdo->prepare("DELETE FROM pasien WHERE id_pasien = ?");
+                    $stmt->execute([$id_pasien]);
 
-                // Hapus file foto hanya setelah DELETE database berhasil (tidak kena FK 1451)
-                if (is_string($fotoHapus) && $fotoHapus !== '') {
-                    hapus_file_foto($fotoHapus, $uploadDirFs);
+                    // Hapus file foto hanya setelah DELETE database berhasil (tidak kena FK 1451)
+                    $fotoHapus = $dataHapus['foto_kartu'] ?? null;
+                    if (is_string($fotoHapus) && $fotoHapus !== '') {
+                        hapus_file_foto($fotoHapus, $uploadDirFs);
+                    }
+
+                    $alertSuccess = 'Data pasien berhasil dihapus!';
                 }
-
-                $alertSuccess = 'Data pasien berhasil dihapus!';
             } catch (PDOException $e) {
                 $alertError = (($e->errorInfo[1] ?? null) === 1451)
                     ? 'Data pasien tidak dapat dihapus karena masih memiliki riwayat kunjungan.'
@@ -247,15 +273,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // 2. READ DATA PASIEN
 // ==========================================
 // Logika Search & Pagination
-$search  = trim($_GET['search'] ?? '');
+$search  = is_string($_GET['search'] ?? null) ? trim($_GET['search']) : '';
 $perPage = 10;
 $page    = max(1, (int)($_GET['page'] ?? 1));
 
 $whereSql = '';
 $params   = [];
 if ($search !== '') {
-    $whereSql = "WHERE no_rm LIKE :kw OR nama_pasien LIKE :kw OR no_hp LIKE :kw OR alamat LIKE :kw";
-    $params[':kw'] = '%' . $search . '%';
+    $whereSql = "WHERE no_rm LIKE :kw1 OR nama_pasien LIKE :kw2 OR no_hp LIKE :kw3 OR alamat LIKE :kw4";
+    $kw = '%' . $search . '%';
+    $params = [
+        ':kw1' => $kw,
+        ':kw2' => $kw,
+        ':kw3' => $kw,
+        ':kw4' => $kw,
+    ];
 }
 
 // Hitung total data sesuai filter pencarian

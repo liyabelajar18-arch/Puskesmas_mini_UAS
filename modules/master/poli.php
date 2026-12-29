@@ -1,8 +1,7 @@
 <?php
 require_once '../../config/koneksi.php';
 require_once '../../includes/auth_Check.php';
-// TODO (Daus): Aktifkan require CSRF setelah includes/csrf.php selesai
-// require_once '../../includes/csrf.php';
+require_once '../../includes/csrf.php';
 
 $pageTitle      = 'Data Poli';
 $pageBreadcrumb = 'Manajemen Poli';
@@ -15,8 +14,7 @@ $alertError   = '';
 // 1. PROSES CRUD (TAMBAH, EDIT, HAPUS)
 // ==========================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // TODO (Daus): Aktifkan verifikasi CSRF di sini
-    // verify_csrf_token();
+    verify_csrf_token();
 
     $action = $_POST['action'] ?? '';
 
@@ -162,9 +160,9 @@ require_once '../../includes/sidebar.php';
             <!-- Form Search -->
             <form method="GET" class="d-flex gap-1">
                 <input type="text" name="search" class="form-control form-control-sm"
-                       style="min-width: 220px;"
-                       placeholder="Cari nama poli atau lokasi..."
-                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                    style="min-width: 220px;"
+                    placeholder="Cari nama poli atau lokasi..."
+                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="btn btn-sm btn-outline-primary" title="Cari">
                     <i class="bi bi-search"></i>
                 </button>
@@ -176,8 +174,8 @@ require_once '../../includes/sidebar.php';
             </form>
 
             <button type="button" class="btn btn-sm text-white fw-semibold px-3"
-                    style="background: linear-gradient(90deg, #57C9FC, #38B2F6);"
-                    data-bs-toggle="modal" data-bs-target="#modalTambah">
+                style="background: linear-gradient(90deg, #57C9FC, #38B2F6);"
+                data-bs-toggle="modal" data-bs-target="#modalTambah">
                 <i class="bi bi-plus-lg me-1"></i> Tambah Poli
             </button>
         </div>
@@ -208,15 +206,15 @@ require_once '../../includes/sidebar.php';
                             <td class="text-muted"><?= htmlspecialchars($row['lokasi'] ?? '-', ENT_QUOTES, 'UTF-8') ?></td>
                             <td class="text-end text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-primary me-1 btn-edit"
-                                        data-bs-toggle="modal" data-bs-target="#modalEdit"
-                                        data-id="<?= (int)$row['id_poli'] ?>"
-                                        data-nama="<?= htmlspecialchars($row['nama_poli'], ENT_QUOTES, 'UTF-8') ?>"
-                                        data-lokasi="<?= htmlspecialchars($row['lokasi'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                    data-bs-toggle="modal" data-bs-target="#modalEdit"
+                                    data-id="<?= (int)$row['id_poli'] ?>"
+                                    data-nama="<?= htmlspecialchars($row['nama_poli'], ENT_QUOTES, 'UTF-8') ?>"
+                                    data-lokasi="<?= htmlspecialchars($row['lokasi'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
 
                                 <form method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data poli ini?');">
-                                    <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="hapus">
                                     <input type="hidden" name="id_poli" value="<?= (int)$row['id_poli'] ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -259,7 +257,7 @@ require_once '../../includes/sidebar.php';
 <div class="modal fade" id="modalTambah" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" class="modal-content border-0 shadow form-poli">
-            <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="tambah">
             <div class="modal-header border-bottom-0 pb-0">
                 <h6 class="modal-title fw-bold">Tambah Poli Baru</h6>
@@ -269,18 +267,18 @@ require_once '../../includes/sidebar.php';
                 <div class="mb-3">
                     <label class="form-label fw-medium">Nama Poli <span class="text-danger">*</span></label>
                     <input type="text" name="nama_poli" class="form-control form-control-sm"
-                           minlength="3" maxlength="100"
-                           pattern="[A-Za-z0-9\s\-\/\(\)\.,&]+"
-                           title="3–100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)"
-                           placeholder="Contoh: Poli Umum" required>
+                        minlength="3" maxlength="100"
+                        pattern="[A-Za-z0-9\s\-\/\(\)\.,&]+"
+                        title="3–100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)"
+                        placeholder="Contoh: Poli Umum" required>
                 </div>
                 <div class="mb-2">
                     <label class="form-label fw-medium">Lokasi / Ruangan</label>
                     <input type="text" name="lokasi" class="form-control form-control-sm"
-                           maxlength="100"
-                           pattern="[A-Za-z0-9\s\-\/\(\)\.,&]*"
-                           title="Maksimal 100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)"
-                           placeholder="Contoh: Lantai 1, Ruang A">
+                        maxlength="100"
+                        pattern="[A-Za-z0-9\s\-\/\(\)\.,&]*"
+                        title="Maksimal 100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)"
+                        placeholder="Contoh: Lantai 1, Ruang A">
                 </div>
             </div>
             <div class="modal-footer border-top-0 pt-0">
@@ -295,7 +293,7 @@ require_once '../../includes/sidebar.php';
 <div class="modal fade" id="modalEdit" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" class="modal-content border-0 shadow form-poli">
-            <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="edit">
             <input type="hidden" name="id_poli" id="edit-id">
             <div class="modal-header border-bottom-0 pb-0">
@@ -306,16 +304,16 @@ require_once '../../includes/sidebar.php';
                 <div class="mb-3">
                     <label class="form-label fw-medium">Nama Poli <span class="text-danger">*</span></label>
                     <input type="text" name="nama_poli" id="edit-nama" class="form-control form-control-sm"
-                           minlength="3" maxlength="100"
-                           pattern="[A-Za-z0-9\s\-\/\(\)\.,&]+"
-                           title="3–100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)" required>
+                        minlength="3" maxlength="100"
+                        pattern="[A-Za-z0-9\s\-\/\(\)\.,&]+"
+                        title="3–100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)" required>
                 </div>
                 <div class="mb-2">
                     <label class="form-label fw-medium">Lokasi / Ruangan</label>
                     <input type="text" name="lokasi" id="edit-lokasi" class="form-control form-control-sm"
-                           maxlength="100"
-                           pattern="[A-Za-z0-9\s\-\/\(\)\.,&]*"
-                           title="Maksimal 100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)">
+                        maxlength="100"
+                        pattern="[A-Za-z0-9\s\-\/\(\)\.,&]*"
+                        title="Maksimal 100 karakter (huruf, angka, spasi, -, /, (), ., ,, &)">
                 </div>
             </div>
             <div class="modal-footer border-top-0 pt-0">
@@ -327,22 +325,22 @@ require_once '../../includes/sidebar.php';
 </div>
 
 <script>
-document.querySelectorAll('.btn-edit').forEach(btn => {
-    btn.addEventListener('click', () => {
-        document.getElementById('edit-id').value     = btn.dataset.id;
-        document.getElementById('edit-nama').value   = btn.dataset.nama;
-        document.getElementById('edit-lokasi').value = btn.dataset.lokasi;
-    });
-});
-
-// Validasi client-side sederhana (hapus spasi berlebih di awal/akhir saat submit)
-document.querySelectorAll('.form-poli').forEach(form => {
-    form.addEventListener('submit', () => {
-        form.querySelectorAll('input[type="text"]').forEach(input => {
-            input.value = input.value.trim();
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('edit-id').value = btn.dataset.id;
+            document.getElementById('edit-nama').value = btn.dataset.nama;
+            document.getElementById('edit-lokasi').value = btn.dataset.lokasi;
         });
     });
-});
+
+    // Validasi client-side sederhana (hapus spasi berlebih di awal/akhir saat submit)
+    document.querySelectorAll('.form-poli').forEach(form => {
+        form.addEventListener('submit', () => {
+            form.querySelectorAll('input[type="text"]').forEach(input => {
+                input.value = input.value.trim();
+            });
+        });
+    });
 </script>
 
 <?php require_once '../../includes/footer.php'; ?>

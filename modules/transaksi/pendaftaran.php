@@ -2,8 +2,7 @@
 require_once '../../config/koneksi.php';
 require_once '../../includes/auth_Check.php';
 cekRole(['admin', 'petugas']);
-// TODO (Daus): Aktifkan require CSRF setelah includes/csrf.php selesai
-// require_once '../../includes/csrf.php';
+require_once '../../includes/csrf.php';
 
 $pageTitle      = 'Pendaftaran & Antrean';
 $pageBreadcrumb = 'Transaksi Pendaftaran';
@@ -16,8 +15,7 @@ $alertError   = '';
 // 1. PROSES CRUD (TAMBAH, UPDATE STATUS, HAPUS)
 // ==========================================
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // TODO (Daus): Aktifkan verifikasi CSRF di sini
-    // verify_csrf_token();
+    verify_csrf_token();
 
     $action = $_POST['action'] ?? '';
 
@@ -182,12 +180,12 @@ require_once '../../includes/sidebar.php';
         <div class="d-flex gap-2 flex-wrap">
             <form method="GET" class="d-flex gap-1 flex-wrap">
                 <input type="text" name="search" class="form-control form-control-sm"
-                       style="min-width: 190px;"
-                       placeholder="Cari antrean, RM, pasien..."
-                       value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
+                    style="min-width: 190px;"
+                    placeholder="Cari antrean, RM, pasien..."
+                    value="<?= htmlspecialchars($search, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="date" name="tanggal" class="form-control form-control-sm"
-                       style="width: auto;"
-                       value="<?= htmlspecialchars($filterTgl, ENT_QUOTES, 'UTF-8') ?>">
+                    style="width: auto;"
+                    value="<?= htmlspecialchars($filterTgl, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="btn btn-sm btn-outline-primary" title="Filter">
                     <i class="bi bi-search"></i>
                 </button>
@@ -197,8 +195,8 @@ require_once '../../includes/sidebar.php';
             </form>
 
             <button type="button" class="btn btn-sm text-white fw-semibold px-3"
-                    style="background: linear-gradient(90deg, #57C9FC, #38B2F6);"
-                    data-bs-toggle="modal" data-bs-target="#modalDaftar">
+                style="background: linear-gradient(90deg, #57C9FC, #38B2F6);"
+                data-bs-toggle="modal" data-bs-target="#modalDaftar">
                 <i class="bi bi-plus-lg me-1"></i> Daftarkan Pasien
             </button>
         </div>
@@ -255,7 +253,7 @@ require_once '../../includes/sidebar.php';
                             </td>
                             <td class="text-end text-nowrap">
                                 <form method="POST" class="d-inline">
-                                    <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="ubah_status">
                                     <input type="hidden" name="id_kunjungan" value="<?= (int)$row['id_kunjungan'] ?>">
                                     <select name="status" class="form-select form-select-sm d-inline-block w-auto me-1" onchange="this.form.submit()">
@@ -266,7 +264,7 @@ require_once '../../includes/sidebar.php';
                                 </form>
 
                                 <form method="POST" class="d-inline" onsubmit="return confirm('Hapus data pendaftaran ini?');">
-                                    <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+                                    <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="hapus">
                                     <input type="hidden" name="id_kunjungan" value="<?= (int)$row['id_kunjungan'] ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
@@ -311,7 +309,7 @@ require_once '../../includes/sidebar.php';
 <div class="modal fade" id="modalDaftar" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" class="modal-content border-0 shadow">
-            <!-- TODO (Daus): Sisipkan tag PHP csrf_field() di sini -->
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="tambah">
             <div class="modal-header border-bottom-0 pb-0">
                 <h6 class="modal-title fw-bold">Pendaftaran Pasien Baru</h6>
